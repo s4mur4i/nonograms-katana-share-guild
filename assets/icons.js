@@ -4,7 +4,7 @@
  */
 window.GUILD_ICONS = (function () {
   const S = (body, vb = "0 0 48 48") =>
-    `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+    `<svg width="48" height="48" viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
 
   const BY_BUILDING = {
     // 1: Guild Hall (main Japanese tenshu castle)

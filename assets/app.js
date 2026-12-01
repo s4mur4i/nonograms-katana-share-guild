@@ -231,7 +231,7 @@
           <g class="bld-node ${isUnbuilt ? "unbuilt" : ""} ${isSel ? "selected" : ""}"
              data-bid="${b.id}" transform="translate(${b.x}, ${b.y})" filter="url(#softShadow)">
             <circle class="bld-ring" cx="0" cy="0" r="44" fill="#fbf5e7" stroke="${ringColor}" stroke-width="4.5"/>
-            <g transform="translate(-31,-31) scale(1.29)">${GUILD_ICONS.building(b.id)}</g>
+            <g transform="translate(-27,-33) scale(1.12)">${GUILD_ICONS.building(b.id)}</g>
             <rect x="-34" y="27" width="68" height="24" rx="12" fill="${pillBg}" stroke="#f5ebd6" stroke-width="2"/>
             <text x="0" y="44" text-anchor="middle" font-size="16" font-weight="800" fill="#fff8e8">${lv}/${b.max_level}</text>
             <text x="0" y="-52" text-anchor="middle" font-size="19" font-weight="800" fill="#2b1d12" stroke="#f5ebd6" stroke-width="4" paint-order="stroke">${b.name}</text>
