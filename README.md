@@ -90,11 +90,11 @@ Then open **`http://localhost:8000/`** in your browser.
 
 ## Hosting on GitHub Pages
 
-This repo is ready for GitHub Pages out of the box (no build step required):
+This repo includes a GitHub Actions workflow ([.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml)) that automatically builds and deploys the static site (`index.html`, `assets/`, `data/`) on every push to `main`.
 
 1. Open your GitHub repository → **Settings** → **Pages**.
-2. Under **Build and deployment**, select **Deploy from a branch**.
-3. Set Branch to **`main`** and folder to **`/ (root)`**, then click **Save**.
+2. Under **Build and deployment → Source**, select **GitHub Actions**.
+3. Push to `main` (or trigger **Deploy GitHub Pages** manually in the **Actions** tab).
 4. Your site will be live at `https://s4mur4i.github.io/nonograms-katana-share-guild/`.
 
 ---
