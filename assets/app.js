@@ -563,17 +563,45 @@
     if (st === 2) return { code: "done", label: "Completed", blockers: [] };
     if (st === 1) return { code: "active", label: "Active", blockers: [] };
     const blockers = [];
-    for (const pqid of q.prereq_quests) {
+    for (const pqid of q.prereq_quests || []) {
       if ((state.q[String(pqid)] || 0) !== 2) {
         const pq = questById(pqid);
         blockers.push(`Quest: ${pq ? pq.title : "#" + pqid}`);
       }
     }
-    for (const rb of q.req_buildings) {
+    for (const pqid of q.prereq_quests_started || []) {
+      if ((state.q[String(pqid)] || 0) < 1) {
+        const pq = questById(pqid);
+        blockers.push(`Start Quest: ${pq ? pq.title : "#" + pqid}`);
+      }
+    }
+    for (const rb of q.req_buildings || []) {
       const [blv] = getBld(rb.id);
       if (blv < rb.level) {
         const b = bldById(rb.id);
         blockers.push(`${b ? b.name : "Bld #" + rb.id} Lvl ${rb.level}`);
+      }
+    }
+    for (const rt of q.req_techs || []) {
+      const [, mask] = getBld(rt.bid);
+      if ((mask & (1 << (rt.tid - 1))) === 0) {
+        const b = bldById(rt.bid);
+        const t = b && b.techs ? b.techs.find((x) => x.id === rt.tid) : null;
+        blockers.push(`Tech: ${t ? t.name : `#${rt.tid}`} (${b ? b.name : "#" + rt.bid})`);
+      }
+    }
+    for (const did of q.req_dungeons || []) {
+      if ((state.d[did] || 0) <= 0) {
+        const df = DB.dungeons[did];
+        blockers.push(`Clear Dungeon ${df ? df.code : "#" + did}`);
+      }
+    }
+    for (const rs of q.req_skills || []) {
+      const cur = (state.s[rs.tree] && state.s[rs.tree][rs.slot]) || 0;
+      if (cur < rs.level) {
+        const treeArr = rs.tree === 1 ? DB.skills.guild : rs.tree === 0 ? DB.skills.character : DB.skills.craftsman;
+        const sk = treeArr[rs.slot];
+        blockers.push(`Skill: ${sk ? sk.name : "#" + rs.slot} Lvl ${rs.level}`);
       }
     }
     if (blockers.length) return { code: "locked", label: "Locked", blockers };
@@ -667,7 +695,8 @@
       const q = byId.get(qid);
       let d = 0;
       if (q) {
-        for (const p of q.prereq_quests) {
+        const allParents = [...(q.prereq_quests || []), ...(q.prereq_quests_started || [])];
+        for (const p of allParents) {
           if (byId.has(p)) d = Math.max(d, getDepth(p, visiting) + 1);
         }
       }
@@ -701,14 +730,19 @@
     const edges = [];
     for (const q of qlist) {
       const to = pos.get(q.id);
-      for (const pid of q.prereq_quests) {
+      const parents = [
+        ...(q.prereq_quests || []).map((pid) => ({ pid, needDone: true })),
+        ...(q.prereq_quests_started || []).map((pid) => ({ pid, needDone: false })),
+      ];
+      for (const { pid, needDone } of parents) {
         const fr = pos.get(pid);
         if (!fr || !to) continue;
         const x1 = fr.x + nodeW, y1 = fr.y + nodeH / 2;
         const x2 = to.x, y2 = to.y + nodeH / 2;
         const mx = (x1 + x2) / 2;
-        const done = (state.q[String(pid)] || 0) === 2;
-        edges.push(`<path d="M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${done ? "#2a724d" : "#b8a382"}" stroke-width="${done ? 2.4 : 1.6}" marker-end="url(#arr)"/>`);
+        const st = state.q[String(pid)] || 0;
+        const met = needDone ? st === 2 : st >= 1;
+        edges.push(`<path d="M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${met ? "#2a724d" : "#b8a382"}" stroke-width="${met ? 2.4 : 1.6}" ${needDone ? "" : 'stroke-dasharray="5 4"'} marker-end="url(#arr)"/>`);
       }
     }
 
