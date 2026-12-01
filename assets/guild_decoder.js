@@ -184,12 +184,18 @@ window.GuildCodec = (function () {
     if (r.u8v() !== 0) r.skip(20);
     r.skip(44);
     const invK = readCq(r);
+    const invL = readCq(r);
     readCq(r);
-    readCq(r);
+    // Total warehouse stock matches vj0.L0(id) = K[id] + L[id]
+    const totalInv = { ...invK };
+    for (const [k, v] of Object.entries(invL)) {
+      totalInv[k] = (totalInv[k] || 0) + v;
+    }
 
     if (r.i32() !== 653459456) throw new Error(`guild.dat v${version}: Checkpoint 1 mismatch.`);
 
     const buildings = {};
+    const progress = {}; // bid -> [g0 (0 = next building lvl, >0 = tech id), [invested...]]
     while (true) {
       const bid = r.u8v();
       if (bid === 0) break;
@@ -198,15 +204,20 @@ window.GuildCodec = (function () {
       const c0 = i14 & 4 ? (i14 & 128 ? r.i32() : r.u16()) : 0;
       if (i14 & 32) r.i32();
       const len4 = r.u8v();
+      let g0 = 0;
+      const d0 = [];
       if (len4 > 0) {
-        if (i14 & 8) r.u8v();
-        r.skip(len4 * 4);
+        if (i14 & 8) g0 = r.u8v();
+        for (let k = 0; k < len4; k++) d0.push(r.i32());
       }
       if (i14 & 16) r.skip(14);
       if (i14 & 1) r.skip(6);
       if (i14 & 2) r.skip(4);
       if (i14 & 64) r.skip(14);
       if (lvl > 0 || c0 > 0) buildings[String(bid)] = [lvl, c0];
+      if (d0.length > 0 && d0.some((x) => x > 0)) {
+        progress[String(bid)] = [g0, d0];
+      }
     }
 
     if (r.i32() !== 657588224) throw new Error(`guild.dat v${version}: Checkpoint 2 mismatch.`);
@@ -285,12 +296,13 @@ window.GuildCodec = (function () {
         t: dateStr,
         cl: charLvl,
         b: buildings,
+        p: progress,
         s: [hSkills, iSkills, jSkills],
         q: quests,
         d: dungeons,
         h: heroes,
       },
-      inventory: invK, // Local-only for resource shortfall calculator (never placed in share URL)
+      inventory: totalInv, // Local-only for resource shortfall calculator (never placed in share URL)
       guildVersion: version,
     };
   }
@@ -331,6 +343,15 @@ window.GuildCodec = (function () {
       const mask = Number(pair[1]) || 0;
       if (lv > 0 || mask > 0) out.b[k] = [lv, mask];
     }
+    if (snap.p && Object.keys(snap.p).length > 0) {
+      out.p = {};
+      for (const [k, val] of Object.entries(snap.p)) {
+        if (Array.isArray(val) && Array.isArray(val[1]) && val[1].some((x) => x > 0)) {
+          out.p[k] = [Number(val[0]) || 0, val[1].map((x) => Math.max(0, Number(x) || 0))];
+        }
+      }
+      if (Object.keys(out.p).length === 0) delete out.p;
+    }
     for (const [k, st] of Object.entries(snap.q || {})) {
       if (st === 1 || st === 2) out.q[k] = st;
     }
@@ -366,6 +387,12 @@ window.GuildCodec = (function () {
     for (const [k, v] of Object.entries(raw.b || {})) {
       b[String(k)] = [Number(v[0]) || 0, Number(v[1]) || 0];
     }
+    const p = {};
+    for (const [k, v] of Object.entries(raw.p || {})) {
+      if (Array.isArray(v) && Array.isArray(v[1])) {
+        p[String(k)] = [Number(v[0]) || 0, v[1].map((x) => Math.max(0, Number(x) || 0))];
+      }
+    }
     const q = {};
     for (const [k, v] of Object.entries(raw.q || {})) {
       if (v === 1 || v === 2) q[String(k)] = v;
@@ -376,6 +403,7 @@ window.GuildCodec = (function () {
       t: typeof raw.t === "string" ? raw.t : "",
       cl: Number(raw.cl) || 1,
       b,
+      p,
       s: [pad(raw.s && raw.s[0], 16), pad(raw.s && raw.s[1], 5), pad(raw.s && raw.s[2], 18)],
       q,
       d: pad(raw.d, 27),

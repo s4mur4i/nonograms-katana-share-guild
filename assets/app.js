@@ -68,7 +68,17 @@
     const [, mask] = getBld(id);
     if (clamped === 0 && mask === 0) delete state.b[String(id)];
     else state.b[String(id)] = [clamped, mask];
+    // Clear stale building-upgrade partial investment if level changed manually
+    if (state.p && state.p[String(id)] && state.p[String(id)][0] === 0) {
+      delete state.p[String(id)];
+    }
     onStateChanged();
+  }
+
+  function getBldProgress(id) {
+    if (!state.p) return null;
+    const entry = state.p[String(id)];
+    return entry && Array.isArray(entry[1]) ? { g0: entry[0] || 0, d0: entry[1] } : null;
   }
 
   function toggleBldTech(bldId, techId) {
@@ -258,23 +268,35 @@
     });
   }
 
-  function renderCostChips(costs) {
+  function renderCostChips(costs, investedArr) {
     if (!costs || !costs.length) return `<span style="font-size:11px;color:var(--ink-muted);">Free / Special</span>`;
-    return (
-      `<div class="cost-row">` +
-      costs
-        .map(([iid, qty]) => {
-          const name = itemName(iid);
-          if (localInventory) {
-            const have = localInventory[iid] || 0;
-            const ok = have >= qty;
-            return `<span class="cost-chip ${ok ? "ok" : "short"}" title="Warehouse: ${have.toLocaleString()}">${name}: ${have.toLocaleString()}/${qty.toLocaleString()}</span>`;
-          }
-          return `<span class="cost-chip">${name} ×${qty.toLocaleString()}</span>`;
-        })
-        .join("") +
-      `</div>`
-    );
+    const hasInvested = Array.isArray(investedArr) && investedArr.some((x) => x > 0);
+    const chips = costs
+      .map(([iid, qty], idx) => {
+        const name = itemName(iid);
+        const inv = hasInvested ? Math.min(qty, Math.max(0, investedArr[idx] || 0)) : 0;
+        const rem = Math.max(0, qty - inv);
+
+        if (rem === 0) {
+          return `<span class="cost-chip invested-done" title="Already 100% invested (${inv.toLocaleString()}/${qty.toLocaleString()})">✓ ${name} ${qty.toLocaleString()}/${qty.toLocaleString()}</span>`;
+        }
+
+        const wh = localInventory ? localInventory[iid] || 0 : null;
+        let cls = inv > 0 ? "invested-part" : "";
+        let whTag = "";
+        if (wh !== null) {
+          const canFinish = wh >= rem;
+          whTag = ` <span class="wh-tag ${canFinish ? "wh-ok" : "wh-low"}">WH:${wh.toLocaleString()}</span>`;
+          if (inv === 0) cls = canFinish ? "can-afford" : "short";
+        }
+        const qtyTxt = inv > 0 ? `${inv.toLocaleString()}/${qty.toLocaleString()} (−${rem.toLocaleString()})` : `0/${qty.toLocaleString()}`;
+        const tip = inv > 0
+          ? `Invested: ${inv.toLocaleString()} of ${qty.toLocaleString()} (Remaining: ${rem.toLocaleString()}${wh !== null ? `, Warehouse: ${wh.toLocaleString()}` : ""})`
+          : `Invested: 0 of ${qty.toLocaleString()}${wh !== null ? ` (Warehouse: ${wh.toLocaleString()})` : ""}`;
+        return `<span class="cost-chip ${cls}" title="${tip}">${name}: ${qtyTxt}${whTag}</span>`;
+      })
+      .join("");
+    return `<div class="cost-row">${chips}</div>`;
   }
 
   function renderMapInspector() {
@@ -284,6 +306,9 @@
     const [lv, mask] = getBld(b.id);
     const isMax = lv >= b.max_level;
     const nextLvlDef = !isMax && b.levels[lv] ? b.levels[lv] : null;
+    const prog = getBldProgress(b.id);
+    const lvlInvested = prog && prog.g0 === 0 ? prog.d0 : null;
+    const activeTech = prog && prog.g0 > 0 ? b.techs.find((t) => t.id === prog.g0) : null;
 
     // Prereqs check
     const prereqHtml = b.prereqs.length
@@ -302,6 +327,34 @@
           .join(" ")
       : `<span style="font-size:12px;color:var(--ink-muted);">None</span>`;
 
+    let nextCostSection = "";
+    if (nextLvlDef) {
+      const doneSlots = lvlInvested
+        ? nextLvlDef.costs.filter(([, q], i) => (lvlInvested[i] || 0) >= q).length
+        : 0;
+      const progNote = lvlInvested
+        ? ` <span class="badge badge-active">${doneSlots}/${nextLvlDef.costs.length} invested</span>`
+        : "";
+      nextCostSection = `
+        <div style="margin-top:12px;">
+          <div style="font-weight:700;font-size:12px;color:var(--ink-muted);text-transform:uppercase;margin-bottom:4px;">
+            Next Level (Lvl ${lv + 1}) Invested / Needed${progNote}
+          </div>
+          ${renderCostChips(nextLvlDef.costs, lvlInvested)}
+        </div>`;
+    } else {
+      nextCostSection = `<div style="margin-top:12px;"><span class="badge badge-done">Maximum Level Reached ✓</span></div>`;
+    }
+
+    const activeTechSection = activeTech
+      ? `<div style="margin-top:12px;">
+           <div style="font-weight:700;font-size:12px;color:var(--ink-muted);text-transform:uppercase;margin-bottom:4px;">
+             Researching Tech: ${activeTech.name}
+           </div>
+           ${renderCostChips(activeTech.costs, prog.d0)}
+         </div>`
+      : "";
+
     const techHtml = b.techs.length
       ? `<div style="margin-top:12px;">
            <div style="font-weight:700;font-size:12px;margin-bottom:6px;text-transform:uppercase;color:var(--ink-muted);">
@@ -311,9 +364,10 @@
              ${b.techs
                .map((t) => {
                  const on = (mask & (1 << (t.id - 1))) !== 0;
+                 const isResearching = activeTech && activeTech.id === t.id;
                  return `<span class="tech-chip ${on ? "on" : ""} ${readOnly ? "readonly" : ""}" data-tid="${t.id}" title="${
                    t.req_lvl > 1 ? "Requires Lvl " + t.req_lvl : ""
-                 }">${on ? "✓" : "○"} ${t.name}</span>`;
+                 }">${on ? "✓" : isResearching ? "⚒" : "○"} ${t.name}</span>`;
                })
                .join("")}
            </div>
@@ -344,16 +398,8 @@
         <div>${prereqHtml}</div>
       </div>
 
-      ${
-        nextLvlDef
-          ? `<div style="margin-top:12px;">
-               <div style="font-weight:700;font-size:12px;color:var(--ink-muted);text-transform:uppercase;margin-bottom:4px;">
-                 Next Level (Lvl ${lv + 1}) Cost
-               </div>
-               ${renderCostChips(nextLvlDef.costs)}
-             </div>`
-          : `<div style="margin-top:12px;"><span class="badge badge-done">Maximum Level Reached ✓</span></div>`
-      }
+      ${nextCostSection}
+      ${activeTechSection}
       ${techHtml}
     `;
 
@@ -386,13 +432,16 @@
         const [lv, mask] = getBld(b.id);
         const isMax = lv >= b.max_level;
         const nextLvl = !isMax && b.levels[lv] ? b.levels[lv] : null;
+        const prog = getBldProgress(b.id);
+        const lvlInv = prog && prog.g0 === 0 ? prog.d0 : null;
+        const activeTech = prog && prog.g0 > 0 ? b.techs.find((t) => t.id === prog.g0) : null;
         return `
           <div class="bld-card ${isMax ? "maxed" : lv === 0 ? "unbuilt" : ""}">
             <div class="bld-head">
               <div class="bld-title">
                 ${GUILD_ICONS.building(b.id)}
                 <div>
-                  <div class="bld-name">${b.name}</div>
+                  <div class="bld-name">${b.name}${lvlInv ? ' <span class="badge badge-active">In Progress</span>' : ""}</div>
                   <div class="bld-meta">${b.techs.length ? b.techs.length + " techs" : "No building techs"}</div>
                 </div>
               </div>
@@ -403,13 +452,15 @@
               </div>
             </div>
             <div class="pbar"><span style="width:${Math.round((100 * lv) / Math.max(1, b.max_level))}%"></span></div>
-            ${nextLvl ? renderCostChips(nextLvl.costs) : ""}
+            ${nextLvl ? renderCostChips(nextLvl.costs, lvlInv) : ""}
+            ${activeTech ? `<div class="bld-meta" style="margin-top:2px;"><strong>Researching ${activeTech.name}:</strong></div>${renderCostChips(activeTech.costs, prog.d0)}` : ""}
             ${
               b.techs.length
                 ? `<div class="tech-list">${b.techs
                     .map((t) => {
                       const on = (mask & (1 << (t.id - 1))) !== 0;
-                      return `<span class="tech-chip ${on ? "on" : ""} ${readOnly ? "readonly" : ""}" data-bid="${b.id}" data-tid="${t.id}">${on ? "✓" : "○"} ${t.name}</span>`;
+                      const isRes = activeTech && activeTech.id === t.id;
+                      return `<span class="tech-chip ${on ? "on" : ""} ${readOnly ? "readonly" : ""}" data-bid="${b.id}" data-tid="${t.id}">${on ? "✓" : isRes ? "⚒" : "○"} ${t.name}</span>`;
                     })
                     .join("")}</div>`
                 : ""

@@ -361,6 +361,7 @@ def extract_snapshot(raw: bytes, display_name: str = "") -> dict[str, Any]:
         raise ValueError("guild.dat checkpoint 1 mismatch")
 
     buildings: dict[str, list[int]] = {}
+    progress: dict[str, list[Any]] = {}
     while True:
         bid = r.u8()
         if bid == 0:
@@ -371,10 +372,12 @@ def extract_snapshot(raw: bytes, display_name: str = "") -> dict[str, Any]:
         if i14 & 32:
             r.i32()
         len4 = r.u8()
+        g0 = 0
+        d0: list[int] = []
         if len4 > 0:
             if i14 & 8:
-                r.u8()
-            r.skip(len4 * 4)
+                g0 = r.u8()
+            d0 = [r.i32() for _ in range(len4)]
         if i14 & 16:
             r.skip(14)
         if i14 & 1:
@@ -385,6 +388,8 @@ def extract_snapshot(raw: bytes, display_name: str = "") -> dict[str, Any]:
             r.skip(14)
         if lvl > 0 or c0 > 0:
             buildings[str(bid)] = [lvl, c0]
+        if d0 and any(x > 0 for x in d0):
+            progress[str(bid)] = [g0, d0]
 
     if r.i32() != 657588224:
         raise ValueError("guild.dat checkpoint 2 mismatch")
@@ -486,6 +491,8 @@ def extract_snapshot(raw: bytes, display_name: str = "") -> dict[str, Any]:
         "d": dungeons,
         "h": heroes,
     }
+    if progress:
+        snap["p"] = progress
     if display_name:
         snap["n"] = display_name[:32]
     return snap
