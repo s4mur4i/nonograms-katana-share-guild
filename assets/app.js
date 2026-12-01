@@ -1002,6 +1002,29 @@
     a.click();
   });
 
+  // How To tab command copy buttons & internal jump link
+  document.querySelectorAll(".copy-cmd").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const target = $(btn.dataset.copy);
+      if (!target) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent.trim());
+        showToast("Command copied to clipboard!");
+      } catch (_) {
+        showToast("Select and press Ctrl+C to copy");
+      }
+    });
+  });
+  $("linkGoShare")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    switchTab("share");
+  });
+  $("linkGoHowTo")?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    switchTab("howto");
+  });
+
   window.addEventListener("hashchange", async () => {
     if (location.hash && location.hash.startsWith("#v1.")) {
       try {

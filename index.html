@@ -64,6 +64,7 @@
     <button class="tab-btn" data-tab="quests">Quests &amp; Dependencies</button>
     <button class="tab-btn" data-tab="dungeons">Dungeons &amp; Heroes</button>
     <button class="tab-btn" data-tab="share">Import &amp; Share</button>
+    <button class="tab-btn" data-tab="howto">How To</button>
   </nav>
 
   <main class="container">
@@ -136,7 +137,7 @@
           </p>
           <div id="dropzone" class="dropzone">
             <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Drop <code>guild.dat</code> here or click to browse</div>
-            <div style="font-size:12px;color:var(--ink-muted);">Need your <code>guild.dat</code>? Run <code>python tools/fetch_guild_dat.py --login</code> locally (read-only cloud sync).</div>
+            <div style="font-size:12px;color:var(--ink-muted);">Need your <code>guild.dat</code>? Run <code>python tools/fetch_guild_dat.py --login</code> locally &bull; <a href="#" id="linkGoHowTo" style="color:var(--vermilion);font-weight:600;">Full How-To Guide</a></div>
             <input type="file" id="dropFileInput" accept=".dat,application/octet-stream" class="hidden" />
           </div>
           <div id="importStatus" style="margin-top:8px;font-size:13px;"></div>
@@ -159,6 +160,105 @@
         <div style="border-top:1px solid var(--border);padding-top:14px;">
           <h3 style="margin:0 0 6px;">Forum / Discord Text Summary</h3>
           <textarea id="markdownBox" class="share-box" rows="7" readonly></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: How To Guide -->
+    <section id="tab-howto" class="tab-pane hidden">
+      <div class="panel howto-wrap">
+        <div class="howto-hero">
+          <div>
+            <h2 style="margin:0 0 4px;">How to Use &amp; Generate <code>guild.dat</code></h2>
+            <p style="margin:0;color:var(--ink-muted);">
+              Everything runs 100% in your browser with zero backend. Build your Guild manually or import your live save using our open-source read-only Python script.
+            </p>
+          </div>
+          <div class="mode-bar">
+            <a class="btn btn-primary" href="https://github.com/s4mur4i/nonograms-katana-share-guild" target="_blank" rel="noopener">Open GitHub Repository</a>
+            <a class="btn" href="https://github.com/s4mur4i/nonograms-katana-share-guild/blob/main/tools/fetch_guild_dat.py" target="_blank" rel="noopener">View <code>fetch_guild_dat.py</code></a>
+          </div>
+        </div>
+
+        <div class="howto-grid">
+          <div class="howto-card">
+            <h3>Option 1 — Manual Mode (No Tools Needed)</h3>
+            <ol class="howto-steps">
+              <li>Click any building on the <strong>Settlement Map</strong> (or open <strong>Buildings &amp; Tech</strong>, <strong>Skills</strong>, <strong>Quests</strong>, and <strong>Dungeons &amp; Heroes</strong>) to set your levels.</li>
+              <li>Your progress auto-saves locally in your browser (<code>localStorage</code>).</li>
+              <li>Click <strong>Copy Share URL</strong> in the top bar and send the link to friends, Discord, or the forum.</li>
+            </ol>
+          </div>
+
+          <div class="howto-card">
+            <h3>Option 2 — Import <code>guild.dat</code> (Auto-Fill)</h3>
+            <ol class="howto-steps">
+              <li>Use the Python script below to download your read-only <code>guild.dat</code> from Nonograms Katana cloud sync.</li>
+              <li>Click <strong>2. Import <code>guild.dat</code></strong> in the top bar (or drag-and-drop it in the <strong>Import &amp; Share</strong> tab).</li>
+              <li>Your buildings, technologies, skills, quests, dungeon clears, heroes, and <strong>local Warehouse stock</strong> (for resource shortfall checks) populate automatically.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="howto-section">
+          <h3 style="margin:0 0 8px;">Step-by-Step: Generating <code>guild.dat</code></h3>
+          <p style="margin:0 0 12px;color:var(--ink-muted);">
+            <strong>Requirements:</strong> <strong>Python 3.10+</strong> (zero third-party packages — no <code>pip install</code> needed) and your <strong>Nonograms Katana Cloud Sync account</strong> (email &amp; password from in-game Settings → Account / Sync; separate from Google Play Games).
+          </p>
+
+          <div class="step-item">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <strong>Tap Sync inside Nonograms Katana</strong>
+              <p>Open the game on your phone or PC and tap the cloud <strong>Sync</strong> button so your latest Guild state is uploaded.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <strong>Clone the repository</strong> (or download <code>tools/fetch_guild_dat.py</code> directly from GitHub)
+              <div class="code-block">
+                <pre id="cmdClone">git clone https://github.com/s4mur4i/nonograms-katana-share-guild.git
+cd nonograms-katana-share-guild</pre>
+                <button class="btn btn-sm copy-cmd" data-copy="cmdClone">Copy</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <strong>Sign in once and download <code>guild.dat</code></strong>
+              <div class="code-block">
+                <pre id="cmdLogin">python tools/fetch_guild_dat.py --login</pre>
+                <button class="btn btn-sm copy-cmd" data-copy="cmdLogin">Copy</button>
+              </div>
+              <p>Enter your ucdevs email and password when prompted. Your session token is cached locally in gitignored <code>private/nk_session.json</code>, so future refreshes only need <code>python tools/fetch_guild_dat.py</code>.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <strong>Import <code>guild.dat</code> or generate a Share URL directly</strong>
+              <p>Drag-and-drop the downloaded <code>guild.dat</code> into the <a href="#" id="linkGoShare">Import &amp; Share</a> tab — or generate &amp; open your share link straight from the terminal:</p>
+              <div class="code-block">
+                <pre id="cmdShare">python tools/fetch_guild_dat.py --share --open</pre>
+                <button class="btn btn-sm copy-cmd" data-copy="cmdShare">Copy</button>
+              </div>
+              <p style="font-size:12px;color:var(--ink-muted);">Optional: add <code>--anon</code> to omit your nickname, or create a local <code>.env</code> file with <code>NK_EMAIL=...</code> and <code>NK_PASSWORD=...</code> so expired sessions refresh automatically.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="howto-safety">
+          <strong>Privacy &amp; Read-Only Guarantee:</strong>
+          <ul>
+            <li><strong>Strictly read-only:</strong> <code>fetch_guild_dat.py</code> only calls <code>login.php</code> and <code>syncget4.php</code> (download). It never calls <code>syncput4.php</code> and cannot modify your save.</li>
+            <li><strong>100% browser-side decoding:</strong> Dropping <code>guild.dat</code> onto this website decodes it locally in JavaScript — nothing is ever uploaded to a server.</li>
+            <li><strong>Safe share URLs:</strong> <code>#v1...</code> links contain only public progress numbers (building levels, techs, skills, quests, dungeon clears, hero levels) — never emails, passwords, tokens, raw saves, or warehouse stock.</li>
+          </ul>
         </div>
       </div>
     </section>

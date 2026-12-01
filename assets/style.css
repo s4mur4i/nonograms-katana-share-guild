@@ -571,3 +571,89 @@ footer.foot {
   border-top: 1px solid var(--border);
 }
 footer.foot a { color: var(--vermilion); text-decoration: none; font-weight: 600; }
+
+/* How To Tab */
+.howto-wrap {
+  display: grid;
+  gap: 18px;
+}
+.howto-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1.5px solid var(--border);
+}
+.howto-hero a.btn { text-decoration: none; }
+.howto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 12px;
+}
+.howto-card {
+  background: #fffcf4;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  padding: 14px;
+}
+.howto-card h3 { margin: 0 0 8px; font-size: 15px; color: var(--wood-dark); }
+.howto-steps { margin: 0; padding-left: 18px; }
+.howto-steps li { margin-bottom: 6px; }
+.howto-section {
+  border-top: 1.5px solid var(--border);
+  padding-top: 14px;
+}
+.step-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+.step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--wood-mid);
+  color: #fff6e0;
+  border: 2px solid var(--gold);
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.step-body { flex: 1; min-width: 0; }
+.step-body p { margin: 4px 0 6px; color: var(--ink-muted); font-size: 13px; }
+.step-body a { color: var(--vermilion); font-weight: 600; }
+.code-block {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--wood-dark);
+  color: #f8eed9;
+  border: 1.5px solid var(--wood-light);
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin: 6px 0;
+}
+.code-block pre {
+  margin: 0;
+  font: 12.5px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.howto-safety {
+  background: #e6f2ec;
+  border: 1.5px solid var(--jade);
+  color: #18442d;
+  border-radius: 9px;
+  padding: 12px 14px;
+  font-size: 13px;
+}
+.howto-safety ul { margin: 6px 0 0; padding-left: 18px; }
+.howto-safety li { margin-bottom: 4px; }
