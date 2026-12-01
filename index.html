@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nonograms Katana — Guild Planner &amp; Share</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-crest" id="brandCrest"></div>
+        <div>
+          <h1>Nonograms Katana — Guild Share</h1>
+          <div class="brand-sub">Settlement Map &bull; Tech Checklist &bull; Quest Dependencies &bull; Zero-Backend Share URL</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="pill-stat">Completion: <strong id="topCompletion">0%</strong></span>
+        <span class="pill-stat">Buildings: <strong id="topBldStat">0/31</strong></span>
+        <span class="pill-stat">Quests: <strong id="topQuestStat">0/73</strong></span>
+        <button class="btn btn-gold" id="btnQuickShare">Copy Share URL</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Shared Link Banner (only shown when viewing someone else's #v1 link) -->
+  <div id="sharedBanner" class="banner banner-shared hidden">
+    <div>
+      <strong id="sharedBannerTitle">Viewing a shared Guild snapshot</strong>
+      <span id="sharedBannerMeta"></span>
+    </div>
+    <div class="mode-bar">
+      <button class="btn btn-primary btn-sm" id="btnCloneShared">Edit a Copy</button>
+      <button class="btn btn-sm" id="btnStartOwn">Start Fresh / Import Mine</button>
+    </div>
+  </div>
+
+  <!-- Quick Entry Bar: Option 1 (Manual) vs Option 2 (Import guild.dat) -->
+  <div id="modeBanner" class="banner banner-mode">
+    <div class="mode-bar">
+      <button class="mode-chip active" id="chipManual" title="Click buildings, skills, and quests manually">
+        1. Manual Builder
+      </button>
+      <button class="mode-chip" id="chipImport" title="Drop or select a local guild.dat file">
+        2. Import <code>guild.dat</code>
+      </button>
+      <input type="file" id="quickFileInput" accept=".dat,application/octet-stream" class="hidden" />
+    </div>
+    <div class="mode-bar">
+      <label for="nickInput" style="font-size:12px;color:var(--ink-muted);font-weight:600;">Guild Name:</label>
+      <input id="nickInput" class="nick-input" type="text" maxlength="32" placeholder="Optional nickname..." />
+      <span id="invBadge" class="badge badge-done hidden">Warehouse Loaded</span>
+      <button class="btn btn-sm" id="btnReset">Reset</button>
+    </div>
+  </div>
+
+  <!-- Game-Style Guild Tabs -->
+  <nav class="tabs-wrap" role="tablist">
+    <button class="tab-btn active" data-tab="map">Settlement Map</button>
+    <button class="tab-btn" data-tab="buildings">Buildings &amp; Tech</button>
+    <button class="tab-btn" data-tab="skills">Skills</button>
+    <button class="tab-btn" data-tab="quests">Quests &amp; Dependencies</button>
+    <button class="tab-btn" data-tab="dungeons">Dungeons &amp; Heroes</button>
+    <button class="tab-btn" data-tab="share">Import &amp; Share</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: Interactive Settlement Map -->
+    <section id="tab-map" class="tab-pane">
+      <div class="map-layout">
+        <div class="town-stage">
+          <svg id="townSvg" class="town-svg" viewBox="0 0 1920 1180" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <aside class="panel inspector-card" id="mapInspector">
+          <div style="color:var(--ink-muted);">Click any building on the settlement map to view or edit its level, technologies, prerequisites, and upgrade costs.</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: Buildings & Building Technologies Checklist -->
+    <section id="tab-buildings" class="tab-pane hidden">
+      <div class="panel">
+        <div class="filter-row">
+          <strong>Category:</strong>
+          <button class="btn btn-sm bld-filter active" data-cat="all">All (31)</button>
+          <button class="btn btn-sm bld-filter" data-cat="core">Core</button>
+          <button class="btn btn-sm bld-filter" data-cat="craft">Craft &amp; Lab</button>
+          <button class="btn btn-sm bld-filter" data-cat="farm">Farm &amp; Gardens</button>
+          <button class="btn btn-sm bld-filter" data-cat="travel">Expeditions &amp; Dungeon</button>
+          <label style="margin-left:auto;font-size:12px;cursor:pointer;">
+            <input type="checkbox" id="chkHideMaxed" /> Hide Maxed
+          </label>
+        </div>
+        <div id="buildingsGrid" class="card-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Character, Guild & Craftsman Skills -->
+    <section id="tab-skills" class="tab-pane hidden">
+      <div class="panel" id="skillsContainer"></div>
+    </section>
+
+    <!-- TAB 4: Quests & Dependency Map -->
+    <section id="tab-quests" class="tab-pane hidden">
+      <div class="panel">
+        <div class="filter-row">
+          <strong>View:</strong>
+          <button class="btn btn-sm q-view-btn active" data-qview="list">Quest Checklist</button>
+          <button class="btn btn-sm q-view-btn" data-qview="graph">Dependency Graph</button>
+          <select id="questSeriesFilter" class="nick-input" style="width:220px;">
+            <option value="all">All Questlines</option>
+          </select>
+          <label style="font-size:12px;cursor:pointer;">
+            <input type="checkbox" id="chkHideDoneQuests" /> Hide Completed
+          </label>
+        </div>
+        <div id="questsListView"></div>
+        <div id="questsGraphView" class="dep-graph-wrap hidden"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Dungeons & Heroes -->
+    <section id="tab-dungeons" class="tab-pane hidden">
+      <div class="panel" id="dungeonsContainer"></div>
+    </section>
+
+    <!-- TAB 6: Import guild.dat & Share URL -->
+    <section id="tab-share" class="tab-pane hidden">
+      <div class="panel" style="display:grid;gap:18px;">
+        <div>
+          <h2 style="margin:0 0 6px;">Option A — Import <code>guild.dat</code> (100% Local in Browser)</h2>
+          <p style="margin:0 0 10px;color:var(--ink-muted);">
+            Your <code>guild.dat</code> file is decoded right inside your browser (XOR + GZIP). Nothing is ever uploaded to any server, and your warehouse inventory / credentials are never included in the share link.
+          </p>
+          <div id="dropzone" class="dropzone">
+            <div style="font-size:16px;font-weight:700;margin-bottom:4px;">Drop <code>guild.dat</code> here or click to browse</div>
+            <div style="font-size:12px;color:var(--ink-muted);">Need your <code>guild.dat</code>? Run <code>python tools/fetch_guild_dat.py --login</code> locally (read-only cloud sync).</div>
+            <input type="file" id="dropFileInput" accept=".dat,application/octet-stream" class="hidden" />
+          </div>
+          <div id="importStatus" style="margin-top:8px;font-size:13px;"></div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:14px;">
+          <h2 style="margin:0 0 6px;">Shareable Guild URL (No Backend Required)</h2>
+          <p style="margin:0 0 8px;color:var(--ink-muted);">
+            Send this link to friends, Discord, or the forum. All your building levels, technologies, skills, quest progress, dungeon clears, and hero levels are packed into the URL hash.
+          </p>
+          <textarea id="shareUrlBox" class="share-box" rows="3" readonly></textarea>
+          <div class="filter-row" style="margin-top:8px;margin-bottom:0;">
+            <button class="btn btn-gold" id="btnCopyUrl">Copy Share URL</button>
+            <button class="btn" id="btnCopyMarkdown">Copy Forum / Discord Summary</button>
+            <button class="btn" id="btnExportJson">Download JSON</button>
+            <span id="shareUrlMeta" style="font-size:12px;color:var(--ink-muted);margin-left:auto;"></span>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid var(--border);padding-top:14px;">
+          <h3 style="margin:0 0 6px;">Forum / Discord Text Summary</h3>
+          <textarea id="markdownBox" class="share-box" rows="7" readonly></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Unofficial fan-made planner &amp; base viewer for <strong>Nonograms Katana</strong> (not affiliated with ucdevs). All icons are original SVG vector art.
+    &bull; <a href="https://github.com/s4mur4i/nonograms-katana-share-guild" target="_blank" rel="noopener">GitHub Repository &amp; Setup Guide</a>
+  </footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="assets/icons.js"></script>
+  <script src="assets/guild_decoder.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

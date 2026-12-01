@@ -1,0 +1,10 @@
+# Never commit credentials, session tokens, or personal cloud saves
+.env
+*.dat
+*.bin
+private/
+nk_session.json
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
