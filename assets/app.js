@@ -209,15 +209,18 @@
       <path d="M102 165 L253 342 L108 526 L192 647 L117 770 L160 1078" stroke="#c2ac82" stroke-width="16" stroke-linecap="round" fill="none" opacity="0.5"/>
     `;
 
+    // Render non-selected buildings first, selected building last (on top)
+    const orderedBlds = [...mainBlds].sort((a, b) => (a.id === selectedBldId ? 1 : b.id === selectedBldId ? -1 : 0));
+
     // Draw each building crest at its exact in-game (x, y)
-    const nodes = mainBlds
+    const nodes = orderedBlds
       .map((b) => {
         const [lv, mask] = getBld(b.id);
         const isMax = lv >= b.max_level;
         const isUnbuilt = lv === 0;
         const isSel = b.id === selectedBldId;
         const ringColor = isMax ? "#2a724d" : lv > 0 ? "#c9962c" : "#8b7960";
-        const pillBg = isMax ? "#2a724d" : lv > 0 ? "#472c1c" : "#7c6b58";
+        const pillBg = isSel ? "#b83227" : isMax ? "#2a724d" : lv > 0 ? "#472c1c" : "#7c6b58";
         let techUnlocked = 0;
         for (const t of b.techs) if (mask & (1 << (t.id - 1))) techUnlocked++;
         const techBadge =
@@ -226,15 +229,19 @@
                 techUnlocked === b.techs.length ? "#1d5d3c" : "#5c4028"
               }">★ ${techUnlocked}/${b.techs.length}</text>`
             : "";
+        const selHalo = isSel
+          ? `<circle class="sel-halo" cx="0" cy="0" r="56" fill="rgba(184, 50, 39, 0.16)" stroke="#b83227" stroke-width="5.5" stroke-dasharray="11 6"/>`
+          : "";
 
         return `
           <g class="bld-node ${isUnbuilt ? "unbuilt" : ""} ${isSel ? "selected" : ""}"
              data-bid="${b.id}" transform="translate(${b.x}, ${b.y})" filter="url(#softShadow)">
+            ${selHalo}
             <circle class="bld-ring" cx="0" cy="0" r="44" fill="#fbf5e7" stroke="${ringColor}" stroke-width="4.5"/>
             <g transform="translate(-27,-33) scale(1.12)">${GUILD_ICONS.building(b.id)}</g>
             <rect x="-34" y="27" width="68" height="24" rx="12" fill="${pillBg}" stroke="#f5ebd6" stroke-width="2"/>
             <text x="0" y="44" text-anchor="middle" font-size="16" font-weight="800" fill="#fff8e8">${lv}/${b.max_level}</text>
-            <text x="0" y="-52" text-anchor="middle" font-size="19" font-weight="800" fill="#2b1d12" stroke="#f5ebd6" stroke-width="4" paint-order="stroke">${b.name}</text>
+            <text x="0" y="-54" text-anchor="middle" font-size="19" font-weight="800" fill="${isSel ? "#8c2219" : "#2b1d12"}" stroke="#f5ebd6" stroke-width="4" paint-order="stroke">${b.name}</text>
             ${techBadge}
           </g>
         `;
@@ -244,7 +251,7 @@
     svg.innerHTML = bg + nodes;
     svg.querySelectorAll(".bld-node").forEach((g) => {
       g.addEventListener("click", () => {
-        selectedBldId = Number(g.dataset.bid);
+        selectedBldId = Number(g.getAttribute("data-bid"));
         renderTownMap();
         renderMapInspector();
       });

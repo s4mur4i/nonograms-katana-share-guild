@@ -285,12 +285,12 @@ main.container {
 
 .bld-node {
   cursor: pointer;
-  transition: transform 0.12s ease;
 }
 .bld-node:hover .bld-ring { stroke: var(--vermilion); stroke-width: 6; }
-.bld-node.selected .bld-ring { stroke: var(--gold-bright); stroke-width: 8; }
 .bld-node.unbuilt { opacity: 0.48; }
 .bld-node.unbuilt:hover { opacity: 0.85; }
+.bld-node.selected { opacity: 1 !important; }
+.bld-node.selected .bld-ring { stroke: var(--vermilion); stroke-width: 6.5; }
 
 .inspector-card h2 {
   margin: 0 0 4px;
